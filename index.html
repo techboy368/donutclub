@@ -104,13 +104,41 @@ function newslineFallback(){
       if(x.status==200){
         try{
           var d=JSON.parse(x.responseText);
-          var arr=d.stories||d.articles||d;
-          if(!Array.isArray(arr)) arr=[];
+          var arr = d.stories || d.articles || [];
+          if(!Array.isArray(arr)) arr = [];
           var out='';
-          for(var i=0;i<arr.length&&i<3;i++){
-            var item=arr[i];
-            var title=item.title||item.headline||'Untitled';
-            var url=item.url||item.link||'#';
+          for(var i=0;i<arr.length && i<3;i++){
+            var item = arr[i];
+            var headline = (item.headlines && item.headlines[0]) ? item.headlines[0].title : (item.title || 'Untitled');
+            var url = (item.headlines && item.headlines[0]) ? item.headlines[0].url : (item.url || '#');
+            out+='<a class=\'newsItem\' href=\''+url+'\' target=\'_blank\'>📰 '+headline+'</a>';
+          }
+          box.innerHTML=out||'<span class=\'newsItem\'>📰 No headlines right now</span>';
+        }catch(e){
+          freeNewsFallback();
+        }
+      }else{
+        freeNewsFallback();
+      }
+    }
+  };
+  x.send();
+}
+function freeNewsFallback(){
+  var box=document.getElementById('news');
+  var x=new XMLHttpRequest();
+  x.open('GET','https://ethos6.github.io/free-news-api/v1/trending.json',true);
+  x.onreadystatechange=function(){
+    if(x.readyState==4){
+      if(x.status==200){
+        try{
+          var d=JSON.parse(x.responseText);
+          var arr = d.stories || [];
+          var out='';
+          for(var i=0;i<arr.length && i<3;i++){
+            var item = arr[i];
+            var title = item.title || 'Untitled';
+            var url = item.url || '#';
             out+='<a class=\'newsItem\' href=\''+url+'\' target=\'_blank\'>📰 '+title+'</a>';
           }
           box.innerHTML=out||'<span class=\'newsItem\'>📰 No headlines right now</span>';
