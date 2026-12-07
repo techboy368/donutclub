@@ -70,8 +70,56 @@ function wDesc(c){if(c===0)return 'Clear sky';if(c<=2)return 'Partly cloudy';if(
 var lat=null,lon=null;
 function getLoc(){var x=new XMLHttpRequest();x.open('GET','https://ipapi.co/json/',true);x.onreadystatechange=function(){if(x.readyState==4){if(x.status==200){try{var d=JSON.parse(x.responseText);var city=d.city||'Unknown';var region=d.region||'';var country=d.country_name||'Unknown';var loc=city+(region?', '+region:'')+(country?', '+country:'');document.getElementById('ipinfo').textContent='📍 '+loc;lat=d.latitude;lon=d.longitude;getWeather();}catch(e){document.getElementById('ipinfo').textContent='📍 Location unavailable';}}else{document.getElementById('ipinfo').textContent='📍 Location unavailable';}}};x.send();}
 function getWeather(){if(lat==null||lon==null)return;var x=new XMLHttpRequest();x.open('GET','https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&current=temperature_2m,weather_code&timezone=auto',true);x.onreadystatechange=function(){if(x.readyState==4){if(x.status==200){try{var d=JSON.parse(x.responseText);var c=d.current;var t=Math.round(c.temperature_2m);document.getElementById('weather').textContent=wIcon(c.weather_code)+' '+t+'°C';document.getElementById('weatherDesc').textContent=wDesc(c.weather_code);}catch(e){document.getElementById('weather').textContent='🌤️ —';document.getElementById('weatherDesc').textContent='Weather unavailable';}}else{document.getElementById('weather').textContent='🌤️ —';document.getElementById('weatherDesc').textContent='Weather unavailable';}}};x.send();}
-function getNews(){var box=document.getElementById('news');var x=new XMLHttpRequest();x.open('GET','https://api.allorigins.win/raw?url='+encodeURIComponent('https://news.google.com/rss?hl=en-US&gl=US&ceid=US:en'),true);x.onreadystatechange=function(){if(x.readyState==4){if(x.status==200){try{var doc=new DOMParser().parseFromString(x.responseText,'text/xml');var it=doc.querySelectorAll('item');var out='';for(var i=0;i<3&&i<it.length;i++){var t=it[i].querySelector('title').textContent;var l=it[i].querySelector('link').textContent;out+='<a class=\'newsItem\' href=\''+l+'\' target=\'_blank\'>📰 '+t+'</a>';}box.innerHTML=out||'<span class=\'newsItem\'>📰 No headlines right now</span>';}catch(e){newsFallback();}}else{newsFallback();}}};x.send();}
-function newsFallback(){var box=document.getElementById('news');var x=new XMLHttpRequest();x.open('GET','https://hacker-news.firebaseio.com/v0/topstories.json',true);x.onreadystatechange=function(){if(x.readyState!=4)return;if(x.status!=200){box.innerHTML='<span class=\'newsItem\'>📰 News unavailable</span>';return;}var ids=JSON.parse(x.responseText).slice(0,3),res=[],done=0;ids.forEach(function(id,i){var y=new XMLHttpRequest();y.open('GET','https://hacker-news.firebaseio.com/v0/item/'+id+'.json',true);y.onreadystatechange=function(){if(y.readyState!=4)return;if(y.status==200){try{var it=JSON.parse(y.responseText);res[i]='<a class=\'newsItem\' href=\'https://news.ycombinator.com/item?id='+id+'\' target=\'_blank\'>📰 '+it.title+'</a>';}catch(e){}}done++;if(done==ids.length){var out=res.filter(function(v){return v;}).join('');box.innerHTML=out||'<span class=\'newsItem\'>📰 News unavailable</span>';}};y.send();});};x.send();}
+function getNews(){
+  var box=document.getElementById('news');
+  var x=new XMLHttpRequest();
+  x.open('GET','https://noozra.com/api/articles?limit=3',true);
+  x.onreadystatechange=function(){
+    if(x.readyState==4){
+      if(x.status==200){
+        try{
+          var d=JSON.parse(x.responseText);
+          var arr=d.articles||[];
+          var out='';
+          for(var i=0;i<arr.length;i++){
+            out+='<a class=\'newsItem\' href=\''+arr[i].url+'\' target=\'_blank\'>📰 '+arr[i].headline+'</a>';
+          }
+          box.innerHTML=out||'<span class=\'newsItem\'>📰 No headlines right now</span>';
+        }catch(e){
+          spaceflightFallback();
+        }
+      }else{
+        spaceflightFallback();
+      }
+    }
+  };
+  x.send();
+}
+function spaceflightFallback(){
+  var box=document.getElementById('news');
+  var x=new XMLHttpRequest();
+  x.open('GET','https://api.spaceflightnewsapi.net/v4/articles/?limit=3',true);
+  x.onreadystatechange=function(){
+    if(x.readyState==4){
+      if(x.status==200){
+        try{
+          var d=JSON.parse(x.responseText);
+          var arr=d.results||[];
+          var out='';
+          for(var i=0;i<arr.length;i++){
+            out+='<a class=\'newsItem\' href=\''+arr[i].url+'\' target=\'_blank\'>📰 '+arr[i].title+'</a>';
+          }
+          box.innerHTML=out||'<span class=\'newsItem\'>📰 No headlines right now</span>';
+        }catch(e){
+          box.innerHTML='<span class=\'newsItem\'>📰 News unavailable</span>';
+        }
+      }else{
+        box.innerHTML='<span class=\'newsItem\'>📰 News unavailable</span>';
+      }
+    }
+  };
+  x.send();
+}
 function getJoke(){var j=document.getElementById('joke');var x=new XMLHttpRequest();x.open('GET','https://v2.jokeapi.dev/joke/Any?safe-mode&type=single',true);x.onreadystatechange=function(){if(x.readyState==4){if(x.status==200){try{var d=JSON.parse(x.responseText);if(d&&d.joke){j.textContent='😂 '+d.joke;return;}}catch(e){}}j.textContent='😂 '+jokes[Math.floor(Math.random()*jokes.length)];}};x.send();}
 render();clock();setInterval(clock,1000);quote();setInterval(quote,30000);
 showDate();
